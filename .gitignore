@@ -1,0 +1,7 @@
+# Local-only Admin Key Generator — NEVER commit or push to public GitHub!
+admin_keygen.html
+.netlify/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
