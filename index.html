@@ -1700,27 +1700,42 @@ html, body {
 </div>
 
 <script>
-// 商業付費版設定檔（定價與收款方式決定後，直接改這裡再推送即可自動更新）
+// 商業付費版設定檔（定價與收款方式）
 window.PRO_CONFIG = {
   brandName: "台語隨身練 Pro",
   trialDays: 15,
-  // 方案卡片（等你決定好定價後，把價格與說明填進來即可）
-  priceHeadline: "早鳥方案籌備中・私訊享首波優惠",
-  priceSub: "一次開通即可解鎖全部 C1／C2 實戰題庫、10 秒手寫對譯、33% 手寫查字與 AI 寫作診斷",
+  earlyBirdDeadline: "116/2/1（2027/2/1）",
+  priceHeadline: "🔥 116/2/1 前早鳥限時優惠（最高現省 NT$ 3,200）",
+  priceSub: "一次開通即解鎖：1,196 詞教育部真人發音、8 大主題包、10 秒手寫對譯、33% 手寫查字、800 組華台速查、寫作即時診斷與 C2 220 題特訓",
   plans: [
-    { name: "🎓 考期衝刺版（半年 180 天）", price: "定價籌備中", desc: "完整 C1/C2 題庫、手寫對譯、寫作即時診斷" },
-    { name: "👑 終身買斷 Pro 版（永久使用）", price: "早鳥優惠籌備中", desc: "永久不限期使用＋未來新增題庫免費更新", highlight: true }
+    {
+      code: "Y1",
+      name: "⭐ 一年期 Pro 版（365 天）",
+      origPrice: "NT$ 3,600",
+      price: "早鳥 NT$ 2,000",
+      badge: "116/2/1 前現省 $1,600",
+      desc: "開通起 365 天全功能無限使用，完整涵蓋 116 年 3 月認證衝刺與考後精進",
+      highlight: false
+    },
+    {
+      code: "LIFE",
+      name: "👑 終身買斷 Pro 版（永久使用）",
+      origPrice: "NT$ 7,000",
+      price: "早鳥 NT$ 3,800",
+      badge: "🔥 最超值｜116/2/1 前現省 $3,200",
+      desc: "一次買斷終身永久可用，未來所有新增題庫、語音與功能更新皆免費享有",
+      highlight: true
+    }
   ],
-  // 收款與聯絡引導（之後可換成你的 LINE 官方帳號連結、LINE Pay 或匯款資訊）
   purchaseSteps: [
-    "① 透過 LINE／私訊聯絡作者確認方案與早鳥優惠價",
-    "② 完成 LINE Pay 或銀行轉帳後，傳送帳號後五碼",
-    "③ 立即收到專屬開通序號（格式：TYPRO-XXXX-XXXX-XXXX）",
-    "④ 回到本畫面輸入序號，1 秒解鎖並保留全部試用期紀錄！"
+    "① 選擇方案：一年期早鳥 NT$ 2,000（原價 $3,600）或 終身版早鳥 NT$ 3,800（原價 $7,000）",
+    "② 透過 LINE／私訊聯絡作者，完成 LINE Pay 或銀行轉帳並傳送後五碼",
+    "③ 立即取得您的專屬開通序號（格式：TYPRO-XXXX-XXXX-XXXX）",
+    "④ 回到本頁輸入序號，1 秒解鎖 Pro 並完整保留 15 天試用期所有學習紀錄！"
   ],
-  contactBtnLabel: "💬 聯絡作者取得開通序號",
-  contactUrl: "", // 之後填入你的 LINE 連結，例如 "https://line.me/ti/p/你的ID"
-  contactNote: "（尚未設定聯絡連結時，請直接私訊分享此網址給你的老師／作者索取專屬序號）"
+  contactBtnLabel: "💬 聯絡作者購買／取得開通序號",
+  contactUrl: "",
+  contactNote: "※ 早鳥優惠期限至民國 116 年 2 月 1 日止，逾期恢復原價。請直接聯繫分享此網址給您的作者／老師索取匯款與開通序號。"
 };
 
 // 臺語隨身練 Pro — 15 天試用期＆離線防偽序號驗證引擎（100% iOS Safari 相容）
@@ -6986,10 +7001,14 @@ window.addEventListener("error", function(ev) {
         <div class="muted" style="font-size:0.82rem;margin-bottom:8px;">${PRO_CFG.priceSub || ""}</div>
         ${plans.map(pl => `
           <div class="pro-plan-card ${pl.highlight ? "hl" : ""}">
-            <div class="row-between">
-              <strong style="font-size:0.92rem;">${pl.name}</strong>
-              <span class="badge ${pl.highlight ? "badge-core" : "badge-accent"}" style="font-size:0.82rem;">${pl.price}</span>
+            <div class="row-between" style="align-items:flex-start;">
+              <strong style="font-size:0.94rem;">${pl.name}</strong>
+              <div style="text-align:right;">
+                ${pl.origPrice ? `<div style="font-size:0.75rem;color:var(--text-muted);text-decoration:line-through;">原價 ${pl.origPrice}</div>` : ""}
+                <span class="badge ${pl.highlight ? "badge-core" : "badge-accent"}" style="font-size:0.86rem;padding:3px 9px;">${pl.price}</span>
+              </div>
             </div>
+            ${pl.badge ? `<div style="font-size:0.76rem;font-weight:800;color:var(--danger);margin-top:4px;">${pl.badge}</div>` : ""}
             <div class="muted" style="font-size:0.8rem;margin-top:3px;">${pl.desc}</div>
           </div>
         `).join("")}

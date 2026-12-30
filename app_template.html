@@ -5067,10 +5067,14 @@ window.addEventListener("error", function(ev) {
         <div class="muted" style="font-size:0.82rem;margin-bottom:8px;">${PRO_CFG.priceSub || ""}</div>
         ${plans.map(pl => `
           <div class="pro-plan-card ${pl.highlight ? "hl" : ""}">
-            <div class="row-between">
-              <strong style="font-size:0.92rem;">${pl.name}</strong>
-              <span class="badge ${pl.highlight ? "badge-core" : "badge-accent"}" style="font-size:0.82rem;">${pl.price}</span>
+            <div class="row-between" style="align-items:flex-start;">
+              <strong style="font-size:0.94rem;">${pl.name}</strong>
+              <div style="text-align:right;">
+                ${pl.origPrice ? `<div style="font-size:0.75rem;color:var(--text-muted);text-decoration:line-through;">原價 ${pl.origPrice}</div>` : ""}
+                <span class="badge ${pl.highlight ? "badge-core" : "badge-accent"}" style="font-size:0.86rem;padding:3px 9px;">${pl.price}</span>
+              </div>
             </div>
+            ${pl.badge ? `<div style="font-size:0.76rem;font-weight:800;color:var(--danger);margin-top:4px;">${pl.badge}</div>` : ""}
             <div class="muted" style="font-size:0.8rem;margin-top:3px;">${pl.desc}</div>
           </div>
         `).join("")}
