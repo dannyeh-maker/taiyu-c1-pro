@@ -15,6 +15,7 @@ out_html = out_html.replace("/*__INLINE_C1_CONTENT__*/", read_js("c1_content.js"
 out_html = out_html.replace("/*__INLINE_C2_MODULE__*/", read_js("c2_module.js"))
 out_html = out_html.replace("/*__INLINE_TAILO_BASICS__*/", read_js("tailo_basics.js"))
 out_html = out_html.replace("/*__INLINE_AUDIO_FEEDBACK__*/", read_js("audio_feedback.js"))
+out_html = out_html.replace("/*__INLINE_MOE_AUDIO_MAP__*/", read_js("moe_audio_map.js"))
 out_html = out_html.replace("/*__INLINE_CHECKER_ENGINE__*/", read_js("checker_engine.js"))
 out_html = out_html.replace("/*__INLINE_MOE_QUIZ_BANK__*/", read_js("moe_quiz_bank.js"))
 out_html = out_html.replace("/*__INLINE_MOE_EXTRA__*/", read_js("zh_taigi_lookup.js"))

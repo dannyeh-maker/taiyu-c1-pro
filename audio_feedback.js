@@ -1,22 +1,42 @@
-// 語音與音效回饋模組（100% 相容手機 Safari / Chrome）
-// 1. Web Audio API 即時答題／計時音效（完全離線零延遲）
-// 2. 意傳「媠聲」台語語音合成（hapsing.ithuan.tw/bangtsam?taibun=）播放真實台語發音
-// 3. 可選中文語音播報回饋（speechSynthesis zh-TW）
+// 語音與音效回饋模組（100% 相容手機 iOS Safari / Android Chrome）
+// 1. 優先播放教育部《臺灣台語常用詞辭典》官方真人播音員標準錄音 MP3（sutian.moe.edu.tw）
+// 2. 支援雙詞對比與七聲調依序連播官方真人錄音
+// 3. 整句例句／自訂範文自動改由優化後台語語音合成（hapsing.ithuan.tw）補位
+// 4. 支援 1.0x 原速 ／ 0.8x 慢速不變調（聽清變調與入聲 p/t/k/h）
+// 5. Web Audio API 即時答題／計時音效（離線零延遲）
 
 window.TAIYU_AUDIO = (function() {
-  let audioCtx = null;
-  let sharedTaigiAudio = null;
-  let soundEnabled = true;
-  let voiceCoachEnabled = true;
+  var audioCtx = null;
+  var sharedTaigiAudio = null;
+  var soundEnabled = true;
+  var voiceCoachEnabled = true;
+  var playbackRate = 1.0;
+  var seqTimer = null;
+  var playToken = 0;
 
   function setPrefs(soundOn, voiceOn) {
     soundEnabled = !!soundOn;
     voiceCoachEnabled = !!voiceOn;
   }
 
+  function setRate(rate) {
+    playbackRate = (rate && rate < 0.95) ? 0.8 : 1.0;
+    if (sharedTaigiAudio) {
+      try {
+        sharedTaigiAudio.playbackRate = playbackRate;
+        sharedTaigiAudio.preservesPitch = true;
+        sharedTaigiAudio.webkitPreservesPitch = true;
+      } catch (e) {}
+    }
+  }
+
+  function getRate() {
+    return playbackRate;
+  }
+
   function getCtx() {
     if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
+      var AC = window.AudioContext || window.webkitAudioContext;
       if (AC) {
         try { audioCtx = new AC(); } catch (e) {}
       }
@@ -27,7 +47,6 @@ window.TAIYU_AUDIO = (function() {
     return audioCtx;
   }
 
-  // iOS Safari 須在首次觸碰時喚醒 AudioContext
   function unlockOnGesture() {
     getCtx();
     document.removeEventListener("touchstart", unlockOnGesture, true);
@@ -36,17 +55,17 @@ window.TAIYU_AUDIO = (function() {
   document.addEventListener("touchstart", unlockOnGesture, true);
   document.addEventListener("click", unlockOnGesture, true);
 
-  function beep(freq, startOffset, duration, type = "sine", gainVal = 0.16) {
+  function beep(freq, startOffset, duration, type, gainVal) {
     if (!soundEnabled) return;
-    const ctx = getCtx();
+    var ctx = getCtx();
     if (!ctx) return;
     try {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = type || "sine";
       osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
       gain.gain.setValueAtTime(0.001, ctx.currentTime + startOffset);
-      gain.gain.exponentialRampToValueAtTime(gainVal, ctx.currentTime + startOffset + 0.015);
+      gain.gain.exponentialRampToValueAtTime(gainVal || 0.16, ctx.currentTime + startOffset + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + duration);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -83,7 +102,7 @@ window.TAIYU_AUDIO = (function() {
     if (!voiceCoachEnabled || typeof window.speechSynthesis === "undefined") return;
     try {
       window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
+      var u = new SpeechSynthesisUtterance(text);
       u.lang = "zh-TW";
       u.rate = 1.05;
       u.pitch = 1.0;
@@ -91,13 +110,27 @@ window.TAIYU_AUDIO = (function() {
     } catch (e) {}
   }
 
-  function cleanTailoForTts(tl) {
-    let s = (tl || "").split(/又音|\/|／|、/)[0].trim();
-    s = s.replace(/[（(][^）)]*[）)]/g, "").trim();
-    return s;
+  function cleanTailoForLookup(tl) {
+    var s = String(tl || "").replace(/【[^】]+】/g, "");
+    s = s.split(/又音|\/|／|、/)[0];
+    s = s.replace(/[（(][^）)]*[）)]/g, "");
+    return s.trim().toLowerCase();
   }
 
-  // 重用單一 <audio playsinline> 元件，徹底相容 iOS Safari 播放政策
+  function cleanTailoForTts(tl) {
+    var s = String(tl || "").replace(/【[^】]+】/g, "");
+    s = s.split(/又音|\/|／|、/)[0];
+    s = s.replace(/[（(][^）)]*[）)]/g, "");
+    s = s.replace(/…+|\.\.\./g, " ");
+    return s.trim();
+  }
+
+  function moeMp3Url(cid) {
+    var n = Number(cid);
+    if (!n || n <= 0) return "";
+    return "https://sutian.moe.edu.tw/media/senn/mp3/imtong/subak/" + Math.floor(n / 1000) + "/" + n + ".mp3";
+  }
+
   function getSharedAudio() {
     if (!sharedTaigiAudio) {
       sharedTaigiAudio = document.createElement("audio");
@@ -108,43 +141,150 @@ window.TAIYU_AUDIO = (function() {
     return sharedTaigiAudio;
   }
 
-  function playTaigi(tlText, onStatus) {
-    const clean = cleanTailoForTts(tlText);
-    if (!clean) {
-      if (onStatus) onStatus("無可播放的臺羅拼音");
-      return;
-    }
-    const audio = getSharedAudio();
-    try { audio.pause(); } catch (e) {}
-    const url = "https://hapsing.ithuan.tw/bangtsam?taibun=" + encodeURIComponent(clean);
+  function applyAudioRate(audio) {
+    try {
+      audio.preservesPitch = true;
+      audio.webkitPreservesPitch = true;
+      audio.playbackRate = playbackRate;
+    } catch (e) {}
+  }
+
+  function playTtsFallback(cleanText, onStatus, myToken) {
+    if (myToken !== playToken) return;
+    var audio = getSharedAudio();
+    var url = "https://hapsing.ithuan.tw/bangtsam?taibun=" + encodeURIComponent(cleanText);
+    var rateTag = playbackRate < 0.95 ? "（0.8x 慢速）" : "";
     if (onStatus) onStatus("🔊 載入台語語音中…");
 
+    audio.onloadedmetadata = function() { applyAudioRate(audio); };
     audio.onplaying = function() {
-      if (onStatus) onStatus("🔊 播放中：" + clean);
+      if (myToken !== playToken) return;
+      applyAudioRate(audio);
+      if (onStatus) onStatus("🤖 語音合成示範" + rateTag + "：" + cleanText.slice(0, 26));
     };
     audio.onended = function() {
-      if (onStatus) onStatus("");
+      if (myToken === playToken && onStatus) onStatus("");
     };
     audio.onerror = function() {
-      if (onStatus) onStatus("⚠️ 離線或語音服務暫忙，可點「辭典音」聽教育部真人發音");
+      if (myToken === playToken && onStatus) onStatus("⚠️ 離線或語音服務暫忙，可點「辭典音」聽教育部真人發音");
     };
     audio.src = url;
     try { audio.load(); } catch (e) {}
-    const p = audio.play();
+    applyAudioRate(audio);
+    var p = audio.play();
     if (p && p.catch) {
       p.catch(function() {
-        if (onStatus) onStatus("⚠️ iOS 請確認未開靜音鍵，或點「辭典音」聽教育部真人音");
+        if (myToken === playToken && onStatus) onStatus("⚠️ iOS 請確認未開靜音鍵，再點一次播放");
       });
     }
   }
 
+  function playMoeSequence(cids, labelText, fallbackClean, onStatus, myToken) {
+    var audio = getSharedAudio();
+    var idx = 0;
+    var rateTag = playbackRate < 0.95 ? "（0.8x 慢速）" : "";
+
+    function playNext() {
+      if (myToken !== playToken) return;
+      if (idx >= cids.length) {
+        if (onStatus) onStatus("");
+        return;
+      }
+      var cid = cids[idx];
+      var url = moeMp3Url(cid);
+      audio.onloadedmetadata = function() { applyAudioRate(audio); };
+      audio.onplaying = function() {
+        if (myToken !== playToken) return;
+        applyAudioRate(audio);
+        if (idx === 0 && onStatus) {
+          onStatus("🎙️ 教育部真人標準音" + rateTag + "：" + labelText);
+        }
+      };
+      audio.onended = function() {
+        if (myToken !== playToken) return;
+        idx++;
+        if (idx < cids.length) {
+          seqTimer = setTimeout(playNext, 220);
+        } else if (onStatus) {
+          onStatus("");
+        }
+      };
+      audio.onerror = function() {
+        if (myToken !== playToken) return;
+        // 官方真人 MP3 若缺檔或網路受限，無縫改用優化合成音補位
+        if (idx === 0 && fallbackClean) {
+          playTtsFallback(fallbackClean, onStatus, myToken);
+        } else {
+          idx++;
+          playNext();
+        }
+      };
+      audio.src = url;
+      try { audio.load(); } catch (e) {}
+      applyAudioRate(audio);
+      var p = audio.play();
+      if (p && p.catch) {
+        p.catch(function() {
+          if (myToken === playToken && onStatus) onStatus("⚠️ iOS 請確認未開靜音鍵，再點一次播放");
+        });
+      }
+    }
+
+    if (onStatus) onStatus("🎙️ 載入教育部真人標準音…");
+    playNext();
+  }
+
+  function resolveMoeCids(tlText, optCid) {
+    if (optCid && Number(optCid) > 0) return [Number(optCid)];
+    var map = window.MOE_AUDIO_MAP;
+    if (!map) return [];
+
+    // 1. Direct single-word lookup
+    var direct = cleanTailoForLookup(tlText);
+    if (direct && map[direct]) return [map[direct]];
+
+    // 2. Comma/semicolon separated comparison pairs or 7-tone sequence (all must match official MOE MP3)
+    var parts = String(tlText || "").split(/[,，;；]+/).map(cleanTailoForLookup).filter(function(x) { return x.length > 0; });
+    if (parts.length >= 2 && parts.length <= 8) {
+      var found = [];
+      for (var i = 0; i < parts.length; i++) {
+        if (map[parts[i]]) found.push(map[parts[i]]);
+        else return [];
+      }
+      return found;
+    }
+    return [];
+  }
+
+  function playTaigi(tlText, onStatus, optCid) {
+    clearTimeout(seqTimer);
+    playToken++;
+    var myToken = playToken;
+    var clean = cleanTailoForTts(tlText);
+    if (!clean && !optCid) {
+      if (onStatus) onStatus("無可播放的臺羅拼音");
+      return;
+    }
+    var audio = getSharedAudio();
+    try { audio.pause(); } catch (e) {}
+
+    var cids = resolveMoeCids(tlText, optCid);
+    if (cids.length) {
+      playMoeSequence(cids, clean || String(tlText || ""), clean, onStatus, myToken);
+    } else {
+      playTtsFallback(clean, onStatus, myToken);
+    }
+  }
+
   return {
-    setPrefs,
-    playCorrect,
-    playWrong,
-    playSuccess,
-    playTimerDone,
-    speakCoach,
-    playTaigi
+    setPrefs: setPrefs,
+    setRate: setRate,
+    getRate: getRate,
+    playCorrect: playCorrect,
+    playWrong: playWrong,
+    playSuccess: playSuccess,
+    playTimerDone: playTimerDone,
+    speakCoach: speakCoach,
+    playTaigi: playTaigi
   };
 })();

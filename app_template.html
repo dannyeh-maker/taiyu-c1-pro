@@ -1450,8 +1450,9 @@ html, body {
       <div class="fc-nav-row">
         <button class="btn btn-outline btn-sm" id="btnPrevCard">← 上一題</button>
         <div style="display:flex;gap:5px;">
-          <button class="btn btn-primary btn-sm" id="btnSpeakVocab">🔊 唸台語</button>
-          <a id="btnMoeDict" class="btn btn-soft btn-sm" href="#" target="_blank" rel="noopener">辭典音</a>
+          <button class="btn btn-primary btn-sm" id="btnSpeakVocab">🎙️ 真人發音</button>
+          <button class="btn btn-outline btn-sm" id="btnVocabSpeed" title="切換正常／0.8x慢速">1.0x</button>
+          <a id="btnMoeDict" class="btn btn-soft btn-sm" href="#" target="_blank" rel="noopener">辭典</a>
         </div>
         <button class="btn btn-outline btn-sm" id="btnNextCard">下一題 →</button>
       </div>
@@ -1647,6 +1648,10 @@ html, body {
         <span>🗣️ 中文語音回饋播報（診斷／鼓勵）</span>
         <button class="btn btn-soft btn-sm" id="btnToggleVoicePref">已開啟</button>
       </div>
+      <div class="toggle-row">
+        <span>🐢 台語發音速度（慢速聽清變調與入聲）</span>
+        <button class="btn btn-outline btn-sm" id="btnToggleRatePref">1.0x 原速</button>
+      </div>
     </div>
     <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
     <div style="margin-bottom:14px;">
@@ -1700,6 +1705,7 @@ html, body {
 /*__INLINE_C1_CONTENT__*/
 /*__INLINE_C2_MODULE__*/
 /*__INLINE_TAILO_BASICS__*/
+/*__INLINE_MOE_AUDIO_MAP__*/
 /*__INLINE_AUDIO_FEEDBACK__*/
 /*__INLINE_CHECKER_ENGINE__*/
 /*__INLINE_MOE_QUIZ_BANK__*/
@@ -1738,6 +1744,7 @@ window.addEventListener("error", function(ev) {
     goalMode: "C2", // 'C1' (240/400) | 'C2' (保C1・衝C2 300/400)
     soundOn: true,
     voiceCoachOn: true,
+    slowAudio: false,
     examDate: "2027-03-07",
     vocabStatus: {}, // id: 'hard' | 'fuzzy' | 'known'
     dailyLogs: {},   // 'YYYY-MM-DD': { t1: bool, t2: bool, t3: bool }
@@ -1836,10 +1843,13 @@ window.addEventListener("error", function(ev) {
   }
   function applyAudioPrefs() {
     AUDIO.setPrefs(state.soundOn, state.voiceCoachOn);
+    AUDIO.setRate(state.slowAudio ? 0.8 : 1.0);
     const anyOn = state.soundOn || state.voiceCoachOn;
     document.getElementById("btnAudioToggle").textContent = anyOn ? "🔊" : "🔇";
     const sBtn = document.getElementById("btnToggleSoundPref");
     const vBtn = document.getElementById("btnToggleVoicePref");
+    const rBtn = document.getElementById("btnToggleRatePref");
+    const vSpd = document.getElementById("btnVocabSpeed");
     if (sBtn) {
       sBtn.textContent = state.soundOn ? "已開啟" : "已關閉";
       sBtn.className = state.soundOn ? "btn btn-soft btn-sm" : "btn btn-outline btn-sm";
@@ -1847,6 +1857,14 @@ window.addEventListener("error", function(ev) {
     if (vBtn) {
       vBtn.textContent = state.voiceCoachOn ? "已開啟" : "已關閉";
       vBtn.className = state.voiceCoachOn ? "btn btn-soft btn-sm" : "btn btn-outline btn-sm";
+    }
+    if (rBtn) {
+      rBtn.textContent = state.slowAudio ? "🐢 0.8x 慢速" : "1.0x 原速";
+      rBtn.className = state.slowAudio ? "btn btn-soft btn-sm" : "btn btn-outline btn-sm";
+    }
+    if (vSpd) {
+      vSpd.textContent = state.slowAudio ? "🐢 0.8x" : "1.0x";
+      vSpd.className = state.slowAudio ? "btn btn-accent btn-sm" : "btn btn-outline btn-sm";
     }
   }
   document.getElementById("btnTheme").addEventListener("click", () => {
@@ -1875,6 +1893,14 @@ window.addEventListener("error", function(ev) {
     applyAudioPrefs();
     if (state.voiceCoachOn) AUDIO.speakCoach("已開啟語音回饋播報");
   });
+  function toggleSlowAudio() {
+    state.slowAudio = !state.slowAudio;
+    saveState();
+    applyAudioPrefs();
+    toast(state.slowAudio ? "🐢 已切換 0.8x 慢速（不變調，清楚聽變調與入聲）" : "🔊 已切換回 1.0x 正常語速");
+  }
+  document.getElementById("btnToggleRatePref").addEventListener("click", toggleSlowAudio);
+  document.getElementById("btnVocabSpeed").addEventListener("click", toggleSlowAudio);
 
   // Bottom Navigation
   function switchTab(tab) {
@@ -2843,7 +2869,7 @@ window.addEventListener("error", function(ev) {
       bindSpCanvasEvents();
       requestAnimationFrame(resizeSpCanvas);
       const cueBtn = document.getElementById("btnSpCuePlay");
-      if (cueBtn) cueBtn.addEventListener("click", () => AUDIO.playTaigi(item.tl, m => { if (m) toast(m); }));
+      if (cueBtn) cueBtn.addEventListener("click", () => AUDIO.playTaigi(item.tl, m => { if (m) toast(m); }, item.aid));
       document.getElementById("btnSpHwUndo").addEventListener("click", () => {
         if (spStrokes.length) { spStrokes.pop(); redrawSpCanvas(); }
       });
@@ -2897,7 +2923,7 @@ window.addEventListener("error", function(ev) {
         </div>
         ${sprintAutoNext ? `<div class="muted" style="text-align:center;margin-top:6px;font-size:0.76rem;">⏱️ 已開啟自動下題，3.8 秒後自動跳下一題…</div>` : ""}
       `;
-      document.getElementById("btnSpAnsPlay").addEventListener("click", () => AUDIO.playTaigi(item.tl, m => { if (m) toast(m); }));
+      document.getElementById("btnSpAnsPlay").addEventListener("click", () => AUDIO.playTaigi(item.tl, m => { if (m) toast(m); }, item.aid));
       const spSent = document.getElementById("btnSpSentPlay");
       if (spSent && item.sent) spSent.addEventListener("click", () => AUDIO.playTaigi(item.sent.tl, m => { if (m) toast(m); }));
       document.getElementById("btnSpMarkOk").addEventListener("click", () => gradeSprintAndNext(true));
@@ -3538,7 +3564,7 @@ window.addEventListener("error", function(ev) {
   document.getElementById("btnSpeakVocab").addEventListener("click", () => {
     if (!cardDeck.length) return;
     const item = cardDeck[cardIdx];
-    AUDIO.playTaigi(item.tl, msg => { if (msg) toast(msg); });
+    AUDIO.playTaigi(item.tl, msg => { if (msg) toast(msg); }, item.aid);
   });
 
   document.querySelectorAll("#vocabFilters .pill").forEach(p => {
