@@ -1854,6 +1854,40 @@ window.PRO_CONFIG = {
     var rec = loadLicRecord();
     var now = Math.max(Date.now(), rec.lastSeen || 0);
 
+    // Optional preview mode for owner visual inspection (?preview=expired / trial3 / trial15)
+    // Preview mode only simulates trial/locked screens and NEVER unlocks Pro.
+    var pv = getPreviewParam();
+    if (pv === "expired") {
+      return {
+        mode: "trial_expired",
+        locked: true,
+        trialDays: trialDays,
+        daysLeft: 0,
+        trialEndDate: fmtDate(now - DAY_MS),
+        isPreview: true
+      };
+    }
+    if (pv === "trial3") {
+      return {
+        mode: "trial",
+        locked: false,
+        trialDays: trialDays,
+        daysLeft: 3,
+        trialEndDate: fmtDate(now + 3 * DAY_MS),
+        isPreview: true
+      };
+    }
+    if (pv === "trial15") {
+      return {
+        mode: "trial",
+        locked: false,
+        trialDays: trialDays,
+        daysLeft: trialDays,
+        trialEndDate: fmtDate(now + trialDays * DAY_MS),
+        isPreview: true
+      };
+    }
+
     // 1. Check active license key first
     if (rec.licenseKey) {
       var check = validateLicenseKey(rec.licenseKey);
@@ -1897,29 +1931,6 @@ window.PRO_CONFIG = {
           daysLeft: 0
         };
       }
-    }
-
-    // Optional preview mode for owner testing (?preview=expired or ?preview=trial3)
-    var pv = getPreviewParam();
-    if (pv === "expired") {
-      return {
-        mode: "trial_expired",
-        locked: true,
-        trialDays: trialDays,
-        daysLeft: 0,
-        trialEndDate: fmtDate(now - DAY_MS),
-        isPreview: true
-      };
-    }
-    if (pv === "trial3") {
-      return {
-        mode: "trial",
-        locked: false,
-        trialDays: trialDays,
-        daysLeft: 3,
-        trialEndDate: fmtDate(now + 3 * DAY_MS),
-        isPreview: true
-      };
     }
 
     // 2. Trial status (15 days from first open)
