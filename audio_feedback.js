@@ -179,10 +179,11 @@ window.TAIYU_AUDIO = (function() {
     }
   }
 
-  function playMoeSequence(cids, labelText, fallbackClean, onStatus, myToken) {
+  function playMoeSequence(cids, partsLabels, labelText, fallbackClean, onStatus, myToken, gapMs) {
     var audio = getSharedAudio();
     var idx = 0;
     var rateTag = playbackRate < 0.95 ? "（0.8x 慢速）" : "";
+    var pauseMs = (gapMs && gapMs > 200) ? gapMs : 950;
 
     function playNext() {
       if (myToken !== playToken) return;
@@ -192,26 +193,27 @@ window.TAIYU_AUDIO = (function() {
       }
       var cid = cids[idx];
       var url = moeMp3Url(cid);
+      var stepTag = cids.length > 1 ? (" (" + (idx + 1) + "/" + cids.length + ") ") : "：";
+      var curLbl = (partsLabels && partsLabels[idx]) ? partsLabels[idx] : labelText;
       audio.onloadedmetadata = function() { applyAudioRate(audio); };
       audio.onplaying = function() {
         if (myToken !== playToken) return;
         applyAudioRate(audio);
-        if (idx === 0 && onStatus) {
-          onStatus("🎙️ 教育部真人標準音" + rateTag + "：" + labelText);
+        if (onStatus) {
+          onStatus("🎙️ 教育部真人標準音" + rateTag + stepTag + curLbl);
         }
       };
       audio.onended = function() {
         if (myToken !== playToken) return;
         idx++;
         if (idx < cids.length) {
-          seqTimer = setTimeout(playNext, 220);
+          seqTimer = setTimeout(playNext, pauseMs);
         } else if (onStatus) {
           onStatus("");
         }
       };
       audio.onerror = function() {
         if (myToken !== playToken) return;
-        // 官方真人 MP3 若缺檔或網路受限，無縫改用優化合成音補位
         if (idx === 0 && fallbackClean) {
           playTtsFallback(fallbackClean, onStatus, myToken);
         } else {
@@ -235,28 +237,33 @@ window.TAIYU_AUDIO = (function() {
   }
 
   function resolveMoeCids(tlText, optCid) {
-    if (optCid && Number(optCid) > 0) return [Number(optCid)];
+    if (optCid && Number(optCid) > 0) return { cids: [Number(optCid)], labels: [cleanTailoForTts(tlText)] };
     var map = window.MOE_AUDIO_MAP;
-    if (!map) return [];
+    if (!map) return { cids: [], labels: [] };
 
     // 1. Direct single-word lookup
     var direct = cleanTailoForLookup(tlText);
-    if (direct && map[direct]) return [map[direct]];
+    if (direct && map[direct]) return { cids: [map[direct]], labels: [cleanTailoForTts(tlText)] };
 
-    // 2. Comma/semicolon separated comparison pairs or 7-tone sequence (all must match official MOE MP3)
-    var parts = String(tlText || "").split(/[,，;；]+/).map(cleanTailoForLookup).filter(function(x) { return x.length > 0; });
+    // 2. Comma/semicolon separated comparison pairs or example sequence (support up to 8 words, comfortable 950ms+ pause!)
+    var rawParts = String(tlText || "").split(/[,，;；]+/);
+    var parts = [];
+    for (var j = 0; j < rawParts.length; j++) {
+      var p = cleanTailoForLookup(rawParts[j]);
+      if (p) parts.push(p);
+    }
     if (parts.length >= 2 && parts.length <= 8) {
       var found = [];
       for (var i = 0; i < parts.length; i++) {
         if (map[parts[i]]) found.push(map[parts[i]]);
-        else return [];
+        else return { cids: [], labels: [] };
       }
-      return found;
+      return { cids: found, labels: parts };
     }
-    return [];
+    return { cids: [], labels: [] };
   }
 
-  function playTaigi(tlText, onStatus, optCid) {
+  function playTaigi(tlText, onStatus, optCid, optGapMs) {
     clearTimeout(seqTimer);
     playToken++;
     var myToken = playToken;
@@ -268,9 +275,9 @@ window.TAIYU_AUDIO = (function() {
     var audio = getSharedAudio();
     try { audio.pause(); } catch (e) {}
 
-    var cids = resolveMoeCids(tlText, optCid);
-    if (cids.length) {
-      playMoeSequence(cids, clean || String(tlText || ""), clean, onStatus, myToken);
+    var resolved = resolveMoeCids(tlText, optCid);
+    if (resolved.cids.length) {
+      playMoeSequence(resolved.cids, resolved.labels, clean || String(tlText || ""), clean, onStatus, myToken, optGapMs);
     } else {
       playTtsFallback(clean, onStatus, myToken);
     }

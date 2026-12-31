@@ -993,6 +993,59 @@ html, body {
 }
 .init-btn .sym { font-size: 1.08rem; font-weight: 900; line-height: 1.1; }
 .init-btn .sub { font-size: 0.7rem; opacity: 0.8; margin-top: 2px; }
+.init-btn.vn-tag { border-color: var(--accent); background: var(--accent-soft); }
+.init-btn.vn-tag.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.ex-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 6px;
+}
+.ex-chip {
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+}
+.ex-chip:active { background: var(--primary-soft); border-color: var(--primary); }
+.ex-chip .ex-tl { color: var(--primary); font-weight: 800; }
+.vn-sym-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.vn-sym-btn {
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 7px 11px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+  min-height: 38px;
+}
+.vn-sym-btn.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+.vn-contrast-box {
+  background: var(--surface);
+  border: 1.5px dashed var(--accent);
+  border-radius: 11px;
+  padding: 10px 12px;
+  margin-top: 10px;
+}
 .tone-card-row {
   display: flex;
   align-items: center;
@@ -3739,18 +3792,28 @@ window.addEventListener("error", function(ev) {
     btn.addEventListener("click", () => setHyphenSubTab(btn.dataset.htab));
   });
 
-  // ==================== 🔤 臺羅入門基礎（從頭複習） ====================
-  let curBasicsSec = "initials"; // 'initials' | 'finals' | 'tones' | 'structure' | 'bquiz'
+  // ==================== 🔤 臺羅入門基礎（從頭複習＋濁音鼻音單獨專練） ====================
+  let curBasicsSec = "initials"; // 'initials' | 'vn_drill' | 'finals' | 'tones' | 'structure' | 'bquiz'
   let curInitIdx = 0;
+  let curVnCatIdx = 0;
+  let curVnItemIdx = 0;
   let bqDeck = buildShuffledQuizDeck(TB.basicsQuizzes || []);
   let bqIdx = 0;
   let bqScore = 0;
   let bqAnswered = {};
 
+  function renderExChipsHtml(exList) {
+    if (!exList || !exList.length) return "";
+    return `<div class="ex-chip-row">${exList.map(pair =>
+      `<button type="button" class="ex-chip" data-play-single="${escAttr(pair[1])}"><span>🔊</span><span>${pair[0]}</span><span class="ex-tl tl">${pair[1]}</span></button>`
+    ).join("")}</div>`;
+  }
+
   function renderTailoBasics() {
     const pane = document.getElementById("hyphenBasicsPane");
     const pills = [
       { id: "initials", lbl: "① 18聲母" },
+      { id: "vn_drill", lbl: "🗣️ 濁音・鼻音專練" },
       { id: "finals", lbl: "② 常用韻母" },
       { id: "tones", lbl: "③ 八聲七調" },
       { id: "structure", lbl: "④ 音節與標調" },
@@ -3763,15 +3826,21 @@ window.addEventListener("error", function(ev) {
       const cur = inits[curInitIdx] || inits[0];
       bodyHtml = `
         <div class="card">
-          <div class="card-title"><span>① 18 個聲母互動發音表（台語A.pdf p.3-4）</span></div>
-          <div class="muted" style="margin-bottom:8px;">點任一聲母看發音部位、注音對照，並聽標準台語示範！特別留意 <strong>b / g / j / ng</strong> 濁音與鼻音。</div>
+          <div class="card-title">
+            <span>① 18 個聲母互動發音表</span>
+            <button type="button" class="btn ${state.slowAudio ? "btn-accent" : "btn-outline"} btn-sm" data-basics-speed="1" style="min-height:30px;padding:2px 9px;font-size:0.78rem;">${state.slowAudio ? "🐢 0.8x 慢速" : "1.0x 原速"}</button>
+          </div>
+          <div class="muted" style="margin-bottom:8px;">橘色框標示 <strong>濁音（b/l/g/j）</strong>與<strong>鼻音（m/n/ng）</strong>。點任一聲母，再點下方<strong>單字按鈕</strong>即可輕鬆逐字跟讀！</div>
           <div class="init-grid">
-            ${inits.map((it, i) => `
-              <button type="button" class="init-btn ${i === curInitIdx ? "active" : ""}" data-ii="${i}">
-                <span class="sym tl">${it.sym}</span>
-                <span class="sub">${it.zhuyin}</span>
-              </button>
-            `).join("")}
+            ${inits.map((it, i) => {
+              const isVn = it.group === "濁音" || it.group === "鼻音";
+              return `
+                <button type="button" class="init-btn ${isVn ? "vn-tag" : ""} ${i === curInitIdx ? "active" : ""}" data-ii="${i}">
+                  <span class="sym tl">${it.sym}</span>
+                  <span class="sub">${it.zhuyin}</span>
+                </button>
+              `;
+            }).join("")}
           </div>
           ${cur ? `
             <div class="sandhi-result" style="text-align:left;">
@@ -3781,17 +3850,84 @@ window.addEventListener("error", function(ev) {
                   <span class="badge badge-accent" style="margin-left:6px;">${cur.ipa}</span>
                   <span class="badge badge-core">${cur.zhuyin}</span>
                 </div>
-                <button type="button" class="btn btn-primary btn-sm" id="btnPlayInit">🔊 聽示範音</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnPlayInit">🔊 依序慢播</button>
               </div>
               <div style="font-weight:700;margin-top:6px;">${cur.method}</div>
-              <div class="tl" style="margin:4px 0;font-weight:700;">例字：${cur.words}</div>
-              <div class="muted">${cur.tip}</div>
+              <div class="muted" style="font-size:0.8rem;margin-top:6px;">點單一例字獨立聽真人發音（或按右上「依序慢播」，每字停 1.1 秒）：</div>
+              ${renderExChipsHtml(cur.exList)}
+              <div class="muted" style="margin-top:4px;">${cur.tip}</div>
+              ${(cur.group === "濁音" || cur.group === "鼻音") ? `<button type="button" class="btn btn-soft btn-sm btn-block" style="margin-top:8px;" data-goto-vn="1">🗣️ 前往「濁音・鼻音單獨發音專練」深度練習 →</button>` : ""}
+            </div>
+          ` : ""}
+        </div>
+      `;
+    } else if (curBasicsSec === "vn_drill") {
+      const cats = TB.voicedNasalDrills || [];
+      const cat = cats[curVnCatIdx] || cats[0];
+      const items = (cat && cat.items) ? cat.items : [];
+      if (curVnItemIdx >= items.length) curVnItemIdx = 0;
+      const cur = items[curVnItemIdx] || items[0];
+      const allExTl = cur ? cur.examples.map(p => p[1]).join(", ") : "";
+      const cPairTl = (cur && cur.contrast) ? (cur.contrast.a[1] + ", " + cur.contrast.b[1]) : "";
+      bodyHtml = `
+        <div class="pill-row" style="margin-top:-2px;">
+          ${cats.map((c, ci) => `<button type="button" class="pill ${ci === curVnCatIdx ? "active" : ""}" data-vncat="${ci}" style="font-size:0.8rem;padding:5px 11px;min-height:32px;">${c.catName}</button>`).join("")}
+        </div>
+        <div class="card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <strong style="color:var(--primary);font-size:0.96rem;">${cat ? cat.catName : ""}</strong>
+            <button type="button" class="btn ${state.slowAudio ? "btn-accent" : "btn-outline"} btn-sm" data-basics-speed="1" style="min-height:30px;padding:2px 9px;font-size:0.78rem;">${state.slowAudio ? "🐢 0.8x 慢速" : "1.0x 原速"}</button>
+          </div>
+          <div class="muted" style="margin-bottom:10px;">${cat ? cat.catDesc : ""}</div>
+          <div class="vn-sym-grid">
+            ${items.map((it, ii) => `<button type="button" class="vn-sym-btn tl ${ii === curVnItemIdx ? "active" : ""}" data-vnitem="${ii}">${it.sym}</button>`).join("")}
+          </div>
+          ${cur ? `
+            <div class="sandhi-result" style="text-align:left;">
+              <div class="row-between" style="margin-bottom:6px;">
+                <div>
+                  <span class="tl" style="font-size:1.38rem;font-weight:900;color:var(--primary);">${cur.sym}</span>
+                  <div style="font-size:0.86rem;font-weight:700;margin-top:2px;">${cur.name}</div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" data-play-slowseq="${escAttr(allExTl)}">🔊 慢步依序示範</button>
+              </div>
+              <div style="background:var(--surface);border-radius:9px;padding:9px 11px;font-size:0.86rem;margin-bottom:8px;">
+                <strong style="color:var(--primary);">👄 發音口型步驟：</strong><br>${cur.mouth}
+              </div>
+              <div style="font-weight:700;font-size:0.84rem;">① 逐字單獨點播（不趕時間，點一字聽一字、跟著唸）：</div>
+              ${renderExChipsHtml(cur.examples)}
+              ${cur.contrast ? `
+                <div class="vn-contrast-box">
+                  <div class="row-between" style="margin-bottom:6px;">
+                    <strong style="font-size:0.84rem;color:var(--accent);">② ${cur.contrast.lbl}</strong>
+                    <button type="button" class="btn btn-accent btn-sm" style="min-height:28px;padding:2px 9px;font-size:0.76rem;" data-play-slowseq="${escAttr(cPairTl)}">🔁 慢速交替對比</button>
+                  </div>
+                  <div class="ex-chip-row" style="margin:0;">
+                    <button type="button" class="ex-chip" data-play-single="${escAttr(cur.contrast.a[1])}">🔊 ${cur.contrast.a[0]} <span class="ex-tl tl">${cur.contrast.a[1]}</span></button>
+                    <span class="muted" style="align-self:center;font-weight:800;">VS</span>
+                    <button type="button" class="ex-chip" data-play-single="${escAttr(cur.contrast.b[1])}">🔊 ${cur.contrast.b[0]} <span class="ex-tl tl">${cur.contrast.b[1]}</span></button>
+                  </div>
+                </div>
+              ` : ""}
+              <div class="rec-bar" style="margin-top:10px;background:var(--surface);">
+                <div class="rec-row">
+                  <span class="muted" id="vnRecStatus">③ 🎙️ 錄下自己唸「${cur.sym}」，馬上回放聽有沒有濁音／鼻音</span>
+                  <button type="button" class="btn btn-danger btn-sm" id="btnVnRec">🎙️ 開始錄音</button>
+                </div>
+                <div class="mic-meter-wrap" id="vnRecMeterWrap"><div class="mic-meter-bar" id="vnRecMeter"></div></div>
+                <audio id="vnRecAudio" class="rec-audio" controls playsinline style="display:none;"></audio>
+              </div>
             </div>
           ` : ""}
         </div>
       `;
     } else if (curBasicsSec === "finals") {
-      bodyHtml = (TB.finalGroups || []).map((g, gi) => `
+      bodyHtml = `
+        <div class="row-between" style="margin-bottom:8px;padding:0 2px;">
+          <span class="muted" style="font-size:0.82rem;">點任一例字按鈕單獨聽發音，或點「依序慢播」（字間停 1.1 秒）</span>
+          <button type="button" class="btn ${state.slowAudio ? "btn-accent" : "btn-outline"} btn-sm" data-basics-speed="1" style="min-height:30px;padding:2px 9px;font-size:0.78rem;">${state.slowAudio ? "🐢 0.8x 慢速" : "1.0x 原速"}</button>
+        </div>
+      ` + (TB.finalGroups || []).map((g, gi) => `
         <div class="card">
           <div class="card-title"><span style="color:var(--primary);">${g.cat}</span></div>
           <div class="muted" style="margin-bottom:8px;">${g.desc}</div>
@@ -3799,9 +3935,9 @@ window.addEventListener("error", function(ev) {
             <div class="compare-row">
               <div class="row-between">
                 <strong class="tl" style="color:var(--primary);font-size:1.02rem;">${it.sym}</strong>
-                <button type="button" class="btn btn-soft btn-sm" data-play-tl="${it.demoTl}">🔊 聽發音</button>
+                <button type="button" class="btn btn-soft btn-sm" data-play-slowseq="${escAttr(it.demoTl)}">🔊 依序慢播</button>
               </div>
-              <div class="tl" style="font-weight:700;margin:3px 0;">${it.ex}</div>
+              ${it.exList ? renderExChipsHtml(it.exList) : `<div class="tl" style="font-weight:700;margin:3px 0;">${it.ex}</div>`}
               <div class="muted">${it.tip}</div>
             </div>
           `).join("")}
@@ -3911,18 +4047,52 @@ window.addEventListener("error", function(ev) {
     if (playInitBtn) {
       playInitBtn.addEventListener("click", () => {
         const cur = (TB.initials || [])[curInitIdx];
-        if (cur) AUDIO.playTaigi(cur.demoTl, m => { if (m) toast(m); });
+        if (cur) AUDIO.playTaigi(cur.demoTl, m => { if (m) toast(m); }, null, 1100);
       });
     }
     const playAllTonesBtn = document.getElementById("btnPlayAllTones");
     if (playAllTonesBtn) {
       playAllTonesBtn.addEventListener("click", () => {
-        AUDIO.playTaigi("tong, tóng, tòng, tok, tông, tōng, to̍k", m => { if (m) toast(m); });
+        AUDIO.playTaigi("tong, tóng, tòng, tok, tông, tōng, to̍k", m => { if (m) toast(m); }, null, 1100);
       });
     }
     pane.querySelectorAll("[data-play-tl]").forEach(b => {
       b.addEventListener("click", () => AUDIO.playTaigi(b.dataset.playTl, m => { if (m) toast(m); }));
     });
+    pane.querySelectorAll("[data-play-single]").forEach(b => {
+      b.addEventListener("click", () => AUDIO.playTaigi(b.dataset.playSingle, m => { if (m) toast(m); }));
+    });
+    pane.querySelectorAll("[data-play-slowseq]").forEach(b => {
+      b.addEventListener("click", () => AUDIO.playTaigi(b.dataset.playSlowseq, m => { if (m) toast(m); }, null, 1150));
+    });
+    pane.querySelectorAll("[data-basics-speed]").forEach(b => {
+      b.addEventListener("click", () => {
+        toggleSlowAudio();
+        renderTailoBasics();
+      });
+    });
+    pane.querySelectorAll("[data-goto-vn]").forEach(b => {
+      b.addEventListener("click", () => {
+        curBasicsSec = "vn_drill";
+        renderTailoBasics();
+      });
+    });
+    pane.querySelectorAll("[data-vncat]").forEach(b => {
+      b.addEventListener("click", () => {
+        curVnCatIdx = Number(b.dataset.vncat);
+        curVnItemIdx = 0;
+        renderTailoBasics();
+      });
+    });
+    pane.querySelectorAll("[data-vnitem]").forEach(b => {
+      b.addEventListener("click", () => {
+        curVnItemIdx = Number(b.dataset.vnitem);
+        renderTailoBasics();
+      });
+    });
+    if (curBasicsSec === "vn_drill" && document.getElementById("btnVnRec")) {
+      bindRecorder("btnVnRec", "vnRecStatus", "vnRecAudio", "🎙️ 錄下自己唸的音標，馬上回放比對", "vnRecMeterWrap", "vnRecMeter");
+    }
     pane.querySelectorAll("[data-bqo]").forEach(b => {
       b.addEventListener("click", () => {
         const chosen = Number(b.dataset.bqo);
