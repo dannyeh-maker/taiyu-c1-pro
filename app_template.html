@@ -1187,6 +1187,24 @@ html, body {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
+.tr-ruby-tile.idiom {
+  border-color: #7C3AED;
+  background: rgba(124, 58, 237, 0.10);
+}
+.tr-ruby-tile.literary {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.tr-idiom-box {
+  background: rgba(124, 58, 237, 0.09);
+  border: 1px solid rgba(124, 58, 237, 0.32);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  margin-bottom: 8px;
+}
 .tr-ruby-tl {
   font-size: 0.74rem;
   font-weight: 700;
@@ -1818,7 +1836,7 @@ html, body {
       <button type="button" class="pill" data-trsample="我昨天去看醫生，他叫我多休息。" style="font-size:0.76rem;padding:4px 10px;min-height:30px;">例1：看醫生</button>
       <button type="button" class="pill" data-trsample="你今天有沒有吃飯？我們一起去喝茶吧！" style="font-size:0.76rem;padding:4px 10px;min-height:30px;">例2：邀約喝茶</button>
       <button type="button" class="pill" data-trsample="這件事情太麻煩了，你可以幫我嗎？" style="font-size:0.76rem;padding:4px 10px;min-height:30px;">例3：請求幫忙</button>
-      <button type="button" class="pill" data-trsample="我非常喜歡學台灣台語，希望通過檢定！" style="font-size:0.76rem;padding:4px 10px;min-height:30px;">例4：台語檢定</button>
+      <button type="button" class="pill" data-trsample="這件事可以一舉兩得，千萬不要半途而廢，也別對牛彈琴。" style="font-size:0.76rem;padding:4px 10px;min-height:30px;">例4：成語不直譯</button>
     </div>
     <div id="trOutput"></div>
     <div id="trHistoryBox" style="margin-top:10px;"></div>
@@ -5337,17 +5355,27 @@ window.addEventListener("error", function(ev) {
       if (tk.kind === "punct") {
         return `<span class="tr-ruby-punct">${tk.hz}</span>`;
       }
-      const cls = "tr-ruby-tile" + (tk.swapped ? " swapped" : "");
-      return `<button type="button" class="${cls}" data-trword="${escAttr(tk.tl)}" title="點此聽單詞發音"><span class="tr-ruby-tl tl">${tk.tl}</span><span class="tr-ruby-hz">${tk.hz}</span></button>`;
+      let cls = "tr-ruby-tile";
+      let badge = "";
+      if (tk.kind === "idiom_proverb") { cls += " idiom"; badge = "🏮 "; }
+      else if (tk.kind === "idiom_literary" || tk.kind === "idiom_guard") { cls += " literary"; badge = "📜 "; }
+      else if (tk.swapped) { cls += " swapped"; }
+      return `<button type="button" class="${cls}" data-trword="${escAttr(tk.tl)}" title="${escAttr(tk.note || "點此聽單詞發音")}"><span class="tr-ruby-tl tl">${badge}${tk.tl}</span><span class="tr-ruby-hz">${tk.hz}</span></button>`;
     }).join("");
+
+    const idiomNotes = res.idiomNotes || [];
+    const idiomHtml = idiomNotes.length
+      ? `<div class="tr-idiom-box"><div style="font-weight:800;color:#6D28D9;margin-bottom:3px;">🏮 華語成語防直譯處理（改採道地台語俗諺或文讀音）：</div>${idiomNotes.map(n => `<div>• ${n}</div>`).join("")}</div>`
+      : "";
 
     const swapsHtml = res.swaps.length
       ? `<div style="background:var(--accent-soft);color:var(--accent);border-radius:9px;padding:7px 10px;font-size:0.78rem;font-weight:700;margin-bottom:8px;">✨ 道地台語轉換：${res.swaps.slice(0, 6).join(" ｜ ")}</div>`
       : "";
 
     trOut.innerHTML = `
-      <div style="font-weight:800;font-size:0.84rem;color:var(--primary);margin-bottom:5px;">📖 逐詞臺羅對照（點任一詞聽真人發音，橘框為道地台語替換）：</div>
+      <div style="font-weight:800;font-size:0.84rem;color:var(--primary);margin-bottom:5px;">📖 逐詞臺羅對照（點任一詞聽真人發音；橘框＝詞彙轉換、紫框🏮＝成語意譯、綠框📜＝文讀成語）：</div>
       <div class="tr-ruby-wrap">${rubyHtml}</div>
+      ${idiomHtml}
       ${swapsHtml}
       <div style="background:var(--surface-2);border-radius:11px;padding:10px 12px;margin-bottom:8px;">
         <div style="font-size:1.05rem;font-weight:800;color:var(--text);margin-bottom:4px;">${res.hanzi}</div>
@@ -5358,7 +5386,7 @@ window.addEventListener("error", function(ev) {
         <button type="button" class="btn btn-soft btn-sm" id="btnTrCopy">📋 複製漢字＋臺羅</button>
       </div>
       <button type="button" class="btn btn-outline btn-sm btn-block" id="btnTrInsertDraft" style="margin-top:6px;">✍️ 帶入「寫作」草稿練習</button>
-      <div class="muted" style="font-size:0.74rem;margin-top:6px;text-align:center;">※ 結合教育部辭典 6,587 詞組與 11,996 單字本機即時對譯，複雜長句可再依語感微調。</div>
+      <div class="muted" style="font-size:0.74rem;margin-top:6px;text-align:center;">※ 結合教育部辭典 6,871 詞組＋190+ 成語俗諺專庫＋11,996 單字本機對譯；華語成語自動防直譯。</div>
     `;
 
     trOut.querySelectorAll("[data-trword]").forEach(b => {
