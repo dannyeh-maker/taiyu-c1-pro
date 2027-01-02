@@ -20,6 +20,8 @@ out_html = out_html.replace("/*__INLINE_CHECKER_ENGINE__*/", read_js("checker_en
 out_html = out_html.replace("/*__INLINE_MOE_QUIZ_BANK__*/", read_js("moe_quiz_bank.js"))
 out_html = out_html.replace("/*__INLINE_MOE_EXTRA__*/", read_js("zh_taigi_lookup.js"))
 out_html = out_html.replace("/*__INLINE_HANZI_DICT__*/", read_js("hanzi_dict.js"))
+out_html = out_html.replace("/*__INLINE_ZH2TAIGI_DICT__*/", read_js("zh2taigi_dict.js"))
+out_html = out_html.replace("/*__INLINE_ZH2TAIGI_ENGINE__*/", read_js("zh2taigi_engine.js"))
 out_html = out_html.replace("/*__INLINE_VOCAB_DATA__*/", f"window.VOCAB_DATA = {read_js('vocab_data.json')};")
 
 out_path = os.path.join(BASE, "index.html")

@@ -94,32 +94,37 @@ html, body {
 .top-bar-inner {
   width: 100%;
   max-width: 560px;
-  padding: 0 14px;
+  padding: 0 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   font-weight: 800;
-  font-size: 1.05rem;
+  font-size: 0.96rem;
   color: var(--primary);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .brand-badge {
   background: var(--primary);
   color: #fff;
-  font-size: 0.72rem;
-  padding: 2px 7px;
+  font-size: 0.66rem;
+  padding: 2px 6px;
   border-radius: 99px;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  flex-shrink: 0;
 }
 .top-timer-pill {
   display: none;
@@ -152,14 +157,20 @@ html, body {
   border: 1px solid var(--border);
   color: var(--text);
   border-radius: 10px;
-  min-width: 38px;
-  height: 38px;
-  padding: 0 10px;
-  font-size: 0.95rem;
+  min-width: 34px;
+  height: 36px;
+  padding: 0 7px;
+  font-size: 0.9rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  white-space: nowrap;
+}
+@media (max-width: 410px) {
+  .brand { font-size: 0.9rem; gap: 4px; }
+  .brand-badge, .pro-badge-crown { font-size: 0.62rem !important; padding: 2px 5px !important; white-space: nowrap; }
+  .header-actions .icon-btn { min-width: 32px; height: 34px; padding: 0 6px; font-size: 0.85rem; }
 }
 .icon-btn:active { transform: scale(0.95); }
 
@@ -1151,6 +1162,54 @@ html, body {
 .toast.show { opacity: 0.95; transform: translateX(-50%) translateY(0); }
 .muted { color: var(--text-muted); font-size: 0.85rem; }
 .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* Mandarin -> Taigi Translator Dialog */
+.tr-ruby-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px 5px;
+  padding: 10px;
+  background: var(--surface-2);
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+.tr-ruby-tile {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.tr-ruby-tile.swapped {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.tr-ruby-tl {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--primary);
+  line-height: 1.2;
+}
+.tr-ruby-hz {
+  font-size: 1.14rem;
+  font-weight: 900;
+  color: var(--text);
+  line-height: 1.3;
+}
+.tr-ruby-punct {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  padding: 0 2px 5px;
+}
+.tr-voice-live {
+  background: var(--danger) !important;
+  color: #fff !important;
+  border-color: var(--danger) !important;
+}
 
 /* Pro Trial Bar & Day-16 Full-Screen Paywall */
 .trial-bar {
@@ -1236,6 +1295,7 @@ html, body {
     </div>
     <div class="header-actions">
       <button class="top-timer-pill" id="topTimerPill" title="點此暫停或繼續倒數">⏱️ <span id="topTimerVal">10:00</span></button>
+      <button class="icon-btn" id="btnOpenTranslator" title="華語翻譯台語（附臺羅）" style="font-size:0.74rem;font-weight:800;padding:0 6px;color:var(--primary);border-color:var(--primary);background:var(--primary-soft);">💬翻台</button>
       <button class="icon-btn" id="btnAudioToggle" title="語音與音效回饋開關">🔊</button>
       <button class="icon-btn" id="btnTheme" title="切換深淺色">🌙</button>
       <button class="icon-btn" id="btnSettings" title="設定與備份">⚙️</button>
@@ -1590,7 +1650,8 @@ html, body {
       <div class="zh-lookup-box" id="zhLookupBox">
         <div class="row-between" style="margin-bottom:6px;">
           <strong style="font-size:0.86rem;color:var(--primary);">🔍 卡詞速查：華語 → 道地台語（<span id="zhLookupCnt">800</span>組）</strong>
-          <div style="display:flex;gap:5px;">
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="btnOpenTrFromWrite" style="min-height:28px;padding:2px 8px;font-size:0.74rem;">💬 整句華翻台</button>
             <button type="button" class="btn btn-soft btn-sm" id="btnJumpHandwrite" style="min-height:28px;padding:2px 8px;font-size:0.74rem;">✍️ 手寫查字</button>
             <button type="button" class="btn btn-outline btn-sm" id="btnToggleZhLookup" style="min-height:28px;padding:2px 9px;font-size:0.76rem;">展開精選</button>
           </div>
@@ -1736,6 +1797,34 @@ html, body {
 
 <div class="toast" id="toast"></div>
 
+<!-- 💬 華語翻譯台語對話框（支援手動注音＋語音輸入＋附註臺羅拼音） -->
+<div class="modal-backdrop" id="translatorModal">
+  <div class="modal-sheet" style="max-height:90vh;">
+    <div class="card-title">
+      <span>💬 華語翻譯台語（附註臺羅）</span>
+      <button type="button" class="icon-btn" id="btnCloseTranslator">✕</button>
+    </div>
+    <div class="muted" style="font-size:0.8rem;margin-bottom:6px;">
+      可手動注音打字，或點「🎙️ 語音輸入」直接說華語句子，即時轉成台文漢字＋逐詞臺羅拼音：
+    </div>
+    <textarea id="trInput" class="draft-area" style="min-height:84px;font-size:16px;" placeholder="輸入華語句子（例如：我昨天去看醫生，他叫我多休息。）…"></textarea>
+    <div style="display:flex;gap:6px;margin:8px 0;">
+      <button type="button" class="btn btn-danger btn-sm" id="btnTrVoice" style="flex:1.2;">🎙️ 語音輸入華語</button>
+      <button type="button" class="btn btn-primary btn-sm" id="btnTrGo" style="flex:1;">✨ 翻譯成台語</button>
+      <button type="button" class="btn btn-outline btn-sm" id="btnTrClear">清空</button>
+    </div>
+    <div id="trVoiceHint" class="muted" style="font-size:0.76rem;margin-bottom:6px;display:none;"></div>
+    <div id="trSamples" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+      <button type="button" class="pill" data-trsample="我昨天去看醫生，他叫我多休息。" style="font-size:0.76rem;padding:4px 10px;min-height:30px;">例1：看醫生</button>
+      <button type="button" class="pill" data-trsample="你今天有沒有吃飯？我們一起去喝茶吧！" style="font-size:0.76rem;padding:4px 10px;min-height:30px;">例2：邀約喝茶</button>
+      <button type="button" class="pill" data-trsample="這件事情太麻煩了，你可以幫我嗎？" style="font-size:0.76rem;padding:4px 10px;min-height:30px;">例3：請求幫忙</button>
+      <button type="button" class="pill" data-trsample="我非常喜歡學台灣台語，希望通過檢定！" style="font-size:0.76rem;padding:4px 10px;min-height:30px;">例4：台語檢定</button>
+    </div>
+    <div id="trOutput"></div>
+    <div id="trHistoryBox" style="margin-top:10px;"></div>
+  </div>
+</div>
+
 <!-- Pro Upgrade & Activation Modal (During 15-Day Trial) -->
 <div class="modal-backdrop" id="proModal">
   <div class="modal-sheet">
@@ -1764,6 +1853,8 @@ html, body {
 /*__INLINE_MOE_QUIZ_BANK__*/
 /*__INLINE_MOE_EXTRA__*/
 /*__INLINE_HANZI_DICT__*/
+/*__INLINE_ZH2TAIGI_DICT__*/
+/*__INLINE_ZH2TAIGI_ENGINE__*/
 /*__INLINE_VOCAB_DATA__*/
 </script>
 <script>
@@ -5181,6 +5272,207 @@ window.addEventListener("error", function(ev) {
       renderCorpus();
     });
   });
+
+  // ==================== 💬 華語翻譯台語對話框（注音＋語音輸入＋附註臺羅） ====================
+  const trModal = document.getElementById("translatorModal");
+  const trInput = document.getElementById("trInput");
+  const trOut = document.getElementById("trOutput");
+  const trHistBox = document.getElementById("trHistoryBox");
+  const trVoiceBtn = document.getElementById("btnTrVoice");
+  const trVoiceHint = document.getElementById("trVoiceHint");
+  let trRecog = null;
+  let trListening = false;
+  let trDebounce = null;
+  let trLastResult = null;
+  let trHistory = [];
+  try { trHistory = JSON.parse(localStorage.getItem(STORAGE_KEY + "_trhist") || "[]"); } catch (e) { trHistory = []; }
+
+  function saveTrHist() {
+    try { localStorage.setItem(STORAGE_KEY + "_trhist", JSON.stringify(trHistory.slice(0, 6))); } catch (e) {}
+  }
+
+  function renderTrHistory() {
+    if (!trHistBox) return;
+    if (!trHistory.length) { trHistBox.innerHTML = ""; return; }
+    trHistBox.innerHTML = `
+      <div class="muted" style="font-size:0.78rem;font-weight:700;margin-bottom:4px;">🕒 最近翻譯紀錄（點一下重看）：</div>
+      ${trHistory.slice(0, 5).map((h, i) => `
+        <div class="compare-row" style="padding:6px 0;cursor:pointer;" data-trh="${i}">
+          <div style="font-size:0.84rem;font-weight:700;">${h.hz}</div>
+          <div class="tl muted" style="font-size:0.76rem;">${h.tl}</div>
+        </div>
+      `).join("")}
+    `;
+    trHistBox.querySelectorAll("[data-trh]").forEach(row => {
+      row.addEventListener("click", () => {
+        const item = trHistory[Number(row.dataset.trh)];
+        if (item) {
+          trInput.value = item.src;
+          runZh2TaigiTranslate(false);
+        }
+      });
+    });
+  }
+
+  function runZh2TaigiTranslate(saveToHist) {
+    if (!window.ZH2TAIGI_ENGINE || !trOut) return;
+    const raw = (trInput.value || "").trim();
+    if (!raw) {
+      trLastResult = null;
+      trOut.innerHTML = `<div class="muted" style="text-align:center;padding:12px 4px;">輸入華語句子或點上方範例，立即顯示台文漢字＋逐詞臺羅拼音！</div>`;
+      return;
+    }
+    const res = window.ZH2TAIGI_ENGINE.translate(raw);
+    trLastResult = res;
+
+    if (saveToHist && res.hanzi) {
+      trHistory = trHistory.filter(x => x.src !== raw);
+      trHistory.unshift({ src: raw, hz: res.hanzi, tl: res.tailo });
+      trHistory = trHistory.slice(0, 6);
+      saveTrHist();
+      renderTrHistory();
+    }
+
+    const rubyHtml = res.tokens.map(tk => {
+      if (tk.kind === "punct") {
+        return `<span class="tr-ruby-punct">${tk.hz}</span>`;
+      }
+      const cls = "tr-ruby-tile" + (tk.swapped ? " swapped" : "");
+      return `<button type="button" class="${cls}" data-trword="${escAttr(tk.tl)}" title="點此聽單詞發音"><span class="tr-ruby-tl tl">${tk.tl}</span><span class="tr-ruby-hz">${tk.hz}</span></button>`;
+    }).join("");
+
+    const swapsHtml = res.swaps.length
+      ? `<div style="background:var(--accent-soft);color:var(--accent);border-radius:9px;padding:7px 10px;font-size:0.78rem;font-weight:700;margin-bottom:8px;">✨ 道地台語轉換：${res.swaps.slice(0, 6).join(" ｜ ")}</div>`
+      : "";
+
+    trOut.innerHTML = `
+      <div style="font-weight:800;font-size:0.84rem;color:var(--primary);margin-bottom:5px;">📖 逐詞臺羅對照（點任一詞聽真人發音，橘框為道地台語替換）：</div>
+      <div class="tr-ruby-wrap">${rubyHtml}</div>
+      ${swapsHtml}
+      <div style="background:var(--surface-2);border-radius:11px;padding:10px 12px;margin-bottom:8px;">
+        <div style="font-size:1.05rem;font-weight:800;color:var(--text);margin-bottom:4px;">${res.hanzi}</div>
+        <div class="tl" style="font-size:0.92rem;font-weight:700;color:var(--primary);word-break:break-word;">${res.tailo}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <button type="button" class="btn btn-primary btn-sm" id="btnTrSpeak">🔊 唸整句台語</button>
+        <button type="button" class="btn btn-soft btn-sm" id="btnTrCopy">📋 複製漢字＋臺羅</button>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm btn-block" id="btnTrInsertDraft" style="margin-top:6px;">✍️ 帶入「寫作」草稿練習</button>
+      <div class="muted" style="font-size:0.74rem;margin-top:6px;text-align:center;">※ 結合教育部辭典 6,587 詞組與 11,996 單字本機即時對譯，複雜長句可再依語感微調。</div>
+    `;
+
+    trOut.querySelectorAll("[data-trword]").forEach(b => {
+      b.addEventListener("click", () => AUDIO.playTaigi(b.dataset.trword, m => { if (m) toast(m); }));
+    });
+    document.getElementById("btnTrSpeak").addEventListener("click", () => {
+      AUDIO.playTaigi(res.tailo, m => { if (m) toast(m); });
+    });
+    document.getElementById("btnTrCopy").addEventListener("click", () => {
+      copyText(res.hanzi + "\n" + res.tailo);
+    });
+    document.getElementById("btnTrInsertDraft").addEventListener("click", () => {
+      trModal.classList.remove("open");
+      switchTab("writing");
+      insertIntoDraft(res.hanzi + "\n" + res.tailo + "\n");
+      toast("已帶入台文漢字與臺羅到寫作草稿！");
+    });
+  }
+
+  function stopTrVoice() {
+    if (trRecog && trListening) {
+      try { trRecog.stop(); } catch (e) {}
+    }
+    trListening = false;
+    if (trVoiceBtn) {
+      trVoiceBtn.textContent = "🎙️ 語音輸入華語";
+      trVoiceBtn.classList.remove("tr-voice-live");
+    }
+  }
+
+  function openTranslatorModal() {
+    trModal.classList.add("open");
+    renderTrHistory();
+    if (!trInput.value.trim()) {
+      trOut.innerHTML = `<div class="muted" style="text-align:center;padding:12px 4px;">輸入華語句子或點上方範例，立即顯示台文漢字＋逐詞臺羅拼音！</div>`;
+    } else {
+      runZh2TaigiTranslate(false);
+    }
+  }
+
+  document.getElementById("btnOpenTranslator").addEventListener("click", openTranslatorModal);
+  const openFromWrite = document.getElementById("btnOpenTrFromWrite");
+  if (openFromWrite) openFromWrite.addEventListener("click", openTranslatorModal);
+  document.getElementById("btnCloseTranslator").addEventListener("click", () => { stopTrVoice(); trModal.classList.remove("open"); });
+  trModal.addEventListener("click", e => { if (e.target === trModal) { stopTrVoice(); trModal.classList.remove("open"); } });
+
+  document.getElementById("btnTrGo").addEventListener("click", () => runZh2TaigiTranslate(true));
+  document.getElementById("btnTrClear").addEventListener("click", () => {
+    stopTrVoice();
+    trInput.value = "";
+    runZh2TaigiTranslate(false);
+  });
+  trInput.addEventListener("input", () => {
+    clearTimeout(trDebounce);
+    trDebounce = setTimeout(() => runZh2TaigiTranslate(false), 260);
+  });
+  document.querySelectorAll("[data-trsample]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      trInput.value = btn.dataset.trsample;
+      runZh2TaigiTranslate(true);
+    });
+  });
+
+  if (trVoiceBtn) {
+    trVoiceBtn.addEventListener("click", () => {
+      if (trListening) { stopTrVoice(); return; }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        trVoiceHint.style.display = "block";
+        trVoiceHint.textContent = "💡 此瀏覽器未開放網頁語音 API，請直接點上方輸入框，用手機鍵盤上的「🎙️ 麥克風」語音輸入華語，同樣會即時翻譯！";
+        toast("請點輸入框並使用手機鍵盤麥克風語音輸入！");
+        trInput.focus();
+        return;
+      }
+      try {
+        trRecog = new SR();
+        trRecog.lang = "zh-TW";
+        trRecog.continuous = false;
+        trRecog.interimResults = true;
+        trRecog.onstart = () => {
+          trListening = true;
+          trVoiceBtn.textContent = "⏹️ 停止語音輸入";
+          trVoiceBtn.classList.add("tr-voice-live");
+          trVoiceHint.style.display = "block";
+          trVoiceHint.textContent = "🔴 正在聽你說華語…說完停頓會自動翻譯成台語！";
+        };
+        trRecog.onresult = ev => {
+          let txt = "";
+          for (let i = 0; i < ev.results.length; i++) {
+            txt += ev.results[i][0].transcript;
+          }
+          trInput.value = txt;
+          runZh2TaigiTranslate(false);
+        };
+        trRecog.onerror = () => {
+          trVoiceHint.style.display = "block";
+          trVoiceHint.textContent = "⚠️ 未能啟用麥克風，也可直接使用手機鍵盤麥克風或手動注音輸入。";
+          stopTrVoice();
+        };
+        trRecog.onend = () => {
+          stopTrVoice();
+          if (trInput.value.trim()) {
+            trVoiceHint.style.display = "block";
+            trVoiceHint.textContent = "✅ 語音輸入完成，已自動翻譯並附註臺羅拼音！";
+            runZh2TaigiTranslate(true);
+          }
+        };
+        trRecog.start();
+      } catch (e) {
+        stopTrVoice();
+        toast("無法啟動語音輸入，請改用鍵盤麥克風或注音輸入");
+      }
+    });
+  }
 
   // ==================== SETTINGS MODAL ====================
   const modal = document.getElementById("settingsModal");
